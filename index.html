@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hamster Kombat — HTML + Tailwind + JS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-90px) scale(1.2); }
+    }
+    .float-num {
+      animation: floatUp 0.8s ease-out forwards;
+      pointer-events: none;
+    }
+    .tap-btn:active {
+      transform: scale(0.93);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen flex items-center justify-center p-3 font-sans select-none">
+
+  <!-- Mobil ilova korpusi -->
+  <div class="w-full max-w-sm bg-gradient-to-b from-slate-900 to-slate-950 border border-white/10 rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col h-[700px] relative">
+
+    <!-- Bildirishnoma (Toast) -->
+    <div id="toastMsg" class="hidden absolute top-16 left-5 right-5 z-50 text-xs font-semibold text-amber-200 bg-slate-900/95 border border-amber-400/40 rounded-xl px-3 py-2 text-center shadow-lg"></div>
+
+    <!-- Yuqori Header -->
+    <div class="px-5 pt-5 pb-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-300 flex items-center justify-center text-lg shadow-lg">
+          🐹
+        </div>
+        <div>
+          <div class="text-xs font-semibold leading-tight">Hamster CEO</div>
+          <div id="leagueName" class="text-[11px] text-amber-400 font-medium">Bronze Liga</div>
+        </div>
+      </div>
+      <div class="bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-right">
+        <div class="text-[10px] text-slate-400 leading-none">Soatlik daromad</div>
+        <div class="text-xs font-bold text-emerald-400 mt-0.5">+<span id="profitPerHour">0</span>/soat</div>
+      </div>
+    </div>
+
+    <!-- Asosiy kontent (Tablar) -->
+    <div class="flex-1 overflow-y-auto px-5 pb-3 flex flex-col">
+
+      <!-- 1. EXCHANGE (Tap o'yini) -->
+      <div id="tab-exchange" class="flex-1 flex flex-col items-center justify-between py-2">
+
+        <!-- Statistika kartochkalari -->
+        <div class="grid grid-cols-3 gap-2 w-full">
+          <div class="bg-white/5 border border-white/10 rounded-2xl p-2 text-center">
+            <div class="text-[10px] text-amber-400 font-medium">Tap daromadi</div>
+            <div class="text-sm font-bold mt-0.5">+<span id="tapPower">1</span></div>
+          </div>
+          <div class="bg-white/5 border border-white/10 rounded-2xl p-2 text-center">
+            <div class="text-[10px] text-indigo-400 font-medium">Keyingi liga</div>
+            <div id="nextLeague" class="text-sm font-bold mt-0.5">5.0K</div>
+          </div>
+          <div class="bg-white/5 border border-white/10 rounded-2xl p-2 text-center">
+            <div class="text-[10px] text-emerald-400 font-medium">Avto/soniya</div>
+            <div class="text-sm font-bold mt-0.5">+<span id="profitPerSec">0</span></div>
+          </div>
+        </div>
+
+        <!-- Tangalar hisoblagichi -->
+        <div class="text-center my-2">
+          <div class="flex items-center justify-center gap-2 text-4xl font-extrabold tracking-tight">
+            <span class="text-amber-400 text-3xl">🪙</span>
+            <span id="coinDisplay">0</span>
+          </div>
+          <!-- Progress bar -->
+          <div class="w-64 h-2 bg-white/10 rounded-full overflow-hidden mt-3 mx-auto">
+            <div id="leagueBar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Bosiladigan Hamster asosiy qismi (Tab bosilganda to'liq o'raladi) -->
+        <button
+          id="hamsterBtn"
+          type="button"
+          onclick="tapHamster(event)"
+          aria-label="Hamster tanga yig'ish tugmasi"
+          class="tap-btn relative w-56 h-56 rounded-full bg-gradient-to-b from-blue-600 via-indigo-900 to-slate-900 p-2.5 shadow-[0_0_40px_rgba(59,130,246,0.35)] transition-all duration-75 flex items-center justify-center my-2 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 focus-visible:ring-offset-4 focus-visible:ring-offset-slate-950"
+        >
+          <span class="absolute w-64 h-64 rounded-full bg-amber-500/20 blur-3xl pointer-events-none"></span>
+          <span class="relative w-full h-full rounded-full bg-gradient-to-b from-slate-800 to-slate-950 border-4 border-amber-400/30 flex items-center justify-center text-8xl shadow-inner pointer-events-none">
+            🐹
+          </span>
+          <span id="floatingContainer" class="absolute inset-0 pointer-events-none overflow-visible"></span>
+        </button>
+
+        <!-- Energiya -->
+        <div class="w-full flex items-center justify-between text-sm font-semibold px-1 mt-1">
+          <div class="flex items-center gap-1.5">
+            <span class="text-yellow-400 text-lg">⚡</span>
+            <span><span id="energyDisplay">500</span> / <span id="maxEnergyDisplay">500</span></span>
+          </div>
+          <button type="button" onclick="switchTab('boost')" class="text-xs text-amber-400 hover:underline flex items-center gap-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 px-1">
+            🚀 Boostlar
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. MINE (Passiv daromad kartalari) -->
+      <div id="tab-mine" class="hidden flex-1 space-y-2.5 py-2">
+        <div class="flex items-center justify-between mb-2">
+          <div class="text-sm font-bold text-slate-200">Passiv daromad kartalari</div>
+          <div class="text-xs text-amber-400 font-semibold">🪙 <span id="mineCoins">0</span></div>
+        </div>
+        <div id="mineList" class="grid grid-cols-1 gap-2.5"></div>
+      </div>
+
+      <!-- 3. BOOST (Kuchaytirgichlar) -->
+      <div id="tab-boost" class="hidden flex-1 space-y-3 py-2">
+        <div class="flex items-center justify-between">
+          <div class="text-sm font-bold text-slate-200">Kuchaytirgichlar (Boosts)</div>
+          <div class="text-xs text-amber-400 font-semibold">🪙 <span id="boostCoins">0</span></div>
+        </div>
+
+        <button id="btnFullEnergy" type="button" onclick="useFullEnergy()" class="w-full bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-3.5 flex items-center justify-between transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
+          <div class="flex items-center gap-3">
+            <div class="text-2xl">⚡</div>
+            <div class="text-left">
+              <div class="text-sm font-bold">To‘liq Energiya</div>
+              <div class="text-xs text-slate-400">Bugun qoldi: <span id="fullEnergyLeft">3</span>/3</div>
+            </div>
+          </div>
+          <span class="text-xs font-semibold text-emerald-400">Bepul</span>
+        </button>
+
+        <button id="btnMultitap" type="button" onclick="buyMultitap()" class="w-full bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-3.5 flex items-center justify-between transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
+          <div class="flex items-center gap-3">
+            <div class="text-2xl">👆</div>
+            <div class="text-left">
+              <div class="text-sm font-bold">Multitap <span class="text-xs text-amber-400">Lvl <span id="multitapLvl">1</span></span></div>
+              <div class="text-xs text-slate-400">Har bosishda +1 tanga</div>
+            </div>
+          </div>
+          <div class="text-xs font-bold text-amber-400">🪙 <span id="multitapCost">100</span></div>
+        </button>
+
+        <button id="btnEnergyLimit" type="button" onclick="buyEnergyLimit()" class="w-full bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-3.5 flex items-center justify-between transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
+          <div class="flex items-center gap-3">
+            <div class="text-2xl">🔋</div>
+            <div class="text-left">
+              <div class="text-sm font-bold">Energiya limiti <span class="text-xs text-amber-400">Lvl <span id="energyLvl">1</span></span></div>
+              <div class="text-xs text-slate-400">Maksimal energiya +250</div>
+            </div>
+          </div>
+          <div class="text-xs font-bold text-amber-400">🪙 <span id="energyCost">150</span></div>
+        </button>
+
+        <div class="pt-4">
+          <button type="button" onclick="resetGame()" class="w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400">
+            O‘yinni qaytadan boshlash (Reset)
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Pastki Navigatsiya Paneli -->
+    <div class="bg-slate-900/90 backdrop-blur border-t border-white/10 px-4 py-2.5 grid grid-cols-3 gap-2">
+      <button type="button" onclick="switchTab('exchange')" id="nav-exchange" class="nav-btn flex flex-col items-center py-1.5 rounded-xl bg-amber-500/20 text-amber-400 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
+        <span class="text-lg leading-none">🪙</span>
+        <span class="text-[11px] font-semibold mt-1">Exchange</span>
+      </button>
+      <button type="button" onclick="switchTab('mine')" id="nav-mine" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400 hover:bg-white/5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
+        <span class="text-lg leading-none">⛏️</span>
+        <span class="text-[11px] font-semibold mt-1">Mine</span>
+      </button>
+      <button type="button" onclick="switchTab('boost')" id="nav-boost" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400 hover:bg-white/5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
+        <span class="text-lg leading-none">🚀</span>
+        <span class="text-[11px] font-semibold mt-1">Boost</span>
+      </button>
+    </div>
+
+  </div>
+
+  <script>
+    const defaultState = {
+      coins: 0,
+      energy: 500,
+      maxEnergy: 500,
+      tapPower: 1,
+      multitapLvl: 1,
+      energyLvl: 1,
+      fullEnergyLeft: 3,
+      cards: [
+        { id: 'btc', name: 'BTC Pairs', icon: '₿', baseCost: 100, baseProfit: 180, lvl: 0 },
+        { id: 'eth', name: 'ETH Staking', icon: '💎', baseCost: 250, baseProfit: 360, lvl: 0 },
+        { id: 'ceo', name: 'CEO Marketing', icon: '📣', baseCost: 500, baseProfit: 720, lvl: 0 },
+        { id: 'ai', name: 'AI Trading Bot', icon: '🤖', baseCost: 1200, baseProfit: 1800, lvl: 0 },
+        { id: 'lis', name: 'Listing Prep', icon: '🚀', baseCost: 3000, baseProfit: 3600, lvl: 0 },
+      ]
+    };
+
+    const leagues = [
+      { name: 'Bronze Liga', min: 0, next: 5000 },
+      { name: 'Silver Liga', min: 5000, next: 25000 },
+      { name: 'Gold Liga', min: 25000, next: 100000 },
+      { name: 'Platinum Liga', min: 100000, next: 500000 },
+      { name: 'Diamond Liga', min: 500000, next: 1000000 },
+      { name: 'Lord Liga', min: 1000000, next: 10000000 },
+    ];
+
+    function clone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('hamsterSave');
+        if (!raw) return clone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          ...clone(defaultState),
+          ...parsed,
+          cards: Array.isArray(parsed.cards) && parsed.cards.length
+            ? parsed.cards
+            : clone(defaultState.cards),
+        };
+      } catch {
+        localStorage.removeItem('hamsterSave');
+        return clone(defaultState);
+      }
+    }
+
+    let state = loadState();
+    let toastTimer;
+
+    function showToast(text) {
+      const el = document.getElementById('toastMsg');
+      if (!el) return;
+      el.textContent = text;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 1800);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem('hamsterSave', JSON.stringify(state));
+      } catch {}
+    }
+
+    function formatNum(num) {
+      if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
+      if (num >= 1e3) return (num / 1e3).toFixed(1) + 'K';
+      return Math.floor(num).toLocaleString('en-US');
+    }
+
+    function getProfitPerHour() {
+      return state.cards.reduce((sum, c) => sum + c.lvl * c.baseProfit, 0);
+    }
+
+    function getCardCost(card) {
+      return Math.floor(card.baseCost * Math.pow(1.6, card.lvl));
+    }
+
+    function getMultitapCost() {
+      return 100 * Math.pow(2, state.multitapLvl - 1);
+    }
+
+    function getEnergyCost() {
+      return 150 * Math.pow(2, state.energyLvl - 1);
+    }
+
+    function updateUI() {
+      const pph = getProfitPerHour();
+      const pps = (pph / 3600).toFixed(1);
+      const formattedCoins = Math.floor(state.coins).toLocaleString('en-US');
+
+      document.getElementById('coinDisplay').textContent = formattedCoins;
+      document.getElementById('mineCoins').textContent = formattedCoins;
+      document.getElementById('boostCoins').textContent = formattedCoins;
+      document.getElementById('energyDisplay').textContent = Math.floor(state.energy);
+      document.getElementById('maxEnergyDisplay').textContent = state.maxEnergy;
+      document.getElementById('tapPower').textContent = state.tapPower;
+      document.getElementById('profitPerHour').textContent = formatNum(pph);
+      document.getElementById('profitPerSec').textContent = pps;
+
+      const mtCost = getMultitapCost();
+      const enCost = getEnergyCost();
+      document.getElementById('fullEnergyLeft').textContent = state.fullEnergyLeft;
+      document.getElementById('multitapLvl').textContent = state.multitapLvl;
+      document.getElementById('multitapCost').textContent = formatNum(mtCost);
+      document.getElementById('energyLvl').textContent = state.energyLvl;
+      document.getElementById('energyCost').textContent = formatNum(enCost);
+
+      document.getElementById('btnFullEnergy').classList.toggle('opacity-50', state.fullEnergyLeft <= 0 || state.energy >= state.maxEnergy);
+      document.getElementById('btnMultitap').classList.toggle('opacity-60', state.coins < mtCost);
+      document.getElementById('btnEnergyLimit').classList.toggle('opacity-60', state.coins < enCost);
+
+      let currentLeague = leagues[0];
+      for (const l of leagues) {
+        if (state.coins >= l.min) currentLeague = l;
+      }
+      document.getElementById('leagueName').textContent = currentLeague.name;
+      document.getElementById('nextLeague').textContent = formatNum(currentLeague.next);
+      const progress = Math.min(100, ((state.coins - currentLeague.min) / (currentLeague.next - currentLeague.min)) * 100);
+      document.getElementById('leagueBar').style.width = `${Math.max(0, progress)}%`;
+    }
+
+    function renderMine() {
+      const list = document.getElementById('mineList');
+      list.innerHTML = state.cards.map(card => {
+        const cost = getCardCost(card);
+        const canBuy = state.coins >= cost;
+        return `
+          <div class="bg-white/5 border border-white/10 rounded-2xl p-3 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center text-2xl">${card.icon}</div>
+              <div>
+                <div class="text-sm font-bold">${card.name} <span class="text-[11px] text-amber-400">Lvl ${card.lvl}</span></div>
+                <div class="text-[11px] text-emerald-400">+${formatNum(card.baseProfit)}/soat</div>
+              </div>
+            </div>
+            <button type="button" onclick="buyCard('${card.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+              canBuy
+                ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 active:scale-95'
+                : 'bg-white/10 text-slate-400'
+            }">
+              🪙 ${formatNum(cost)}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function buyCard(id) {
+      const card = state.cards.find(c => c.id === id);
+      if (!card) return;
+      const cost = getCardCost(card);
+      if (state.coins < cost) return showToast('Tanga yetarli emas!');
+      state.coins -= cost;
+      card.lvl += 1;
+      saveState();
+      updateUI();
+      renderMine();
+      showToast(`${card.name} Lvl ${card.lvl} bo‘ldi!`);
+    }
+
+    function buyMultitap() {
+      const cost = getMultitapCost();
+      if (state.coins < cost) return showToast('Multitap uchun tanga yetarli emas!');
+      state.coins -= cost;
+      state.multitapLvl += 1;
+      state.tapPower += 1;
+      saveState();
+      updateUI();
+      showToast(`Tap daromadi +${state.tapPower} bo‘ldi!`);
+    }
+
+    function buyEnergyLimit() {
+      const cost = getEnergyCost();
+      if (state.coins < cost) return showToast('Energiya limiti uchun tanga yetarli emas!');
+      state.coins -= cost;
+      state.energyLvl += 1;
+      state.maxEnergy += 250;
+      saveState();
+      updateUI();
+      showToast(`Maksimal energiya ${state.maxEnergy} bo‘ldi!`);
+    }
+
+    function useFullEnergy() {
+      if (state.fullEnergyLeft <= 0) return showToast('Bugungi bepul energiya tugadi!');
+      if (state.energy >= state.maxEnergy) return showToast('Energiya allaqachon to‘liq!');
+      state.fullEnergyLeft -= 1;
+      state.energy = state.maxEnergy;
+      saveState();
+      updateUI();
+      showToast('Energiya to‘liq tiklandi!');
+    }
+
+    function resetGame() {
+      if (confirm('Barcha tangalar va darajalar o‘chiriladi. Rostdan ham qaytadan boshlaysizmi?')) {
+        state = clone(defaultState);
+        saveState();
+        updateUI();
+        renderMine();
+        showToast('O‘yin qaytadan boshlandi!');
+      }
+    }
+
+    function tapHamster(e) {
+      if (state.energy < state.tapPower) {
+        return showToast('Energiya tugadi! Biroz kuting.');
+      }
+
+      state.coins += state.tapPower;
+      state.energy = Math.max(0, state.energy - state.tapPower);
+
+      const btn = document.getElementById('hamsterBtn');
+      const floatingContainer = document.getElementById('floatingContainer');
+      const rect = btn.getBoundingClientRect();
+      const x = e && e.clientX ? e.clientX - rect.left : rect.width / 2;
+      const y = e && e.clientY ? e.clientY - rect.top : rect.height / 2;
+
+      const el = document.createElement('span');
+      el.className = 'float-num absolute text-2xl font-extrabold text-white drop-shadow-md';
+      el.style.left = `${x - 12}px`;
+      el.style.top = `${y - 16}px`;
+      el.textContent = `+${state.tapPower}`;
+      floatingContainer.appendChild(el);
+      setTimeout(() => el.remove(), 800);
+
+      updateUI();
+      saveState();
+    }
+
+    function switchTab(tab) {
+      ['exchange', 'mine', 'boost'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const nav = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          nav.classList.add('bg-amber-500/20', 'text-amber-400');
+          nav.classList.remove('text-slate-400');
+        } else {
+          nav.classList.remove('bg-amber-500/20', 'text-amber-400');
+          nav.classList.add('text-slate-400');
+        }
+      });
+      if (tab === 'mine') renderMine();
+      updateUI();
+    }
+
+    setInterval(() => {
+      let changed = false;
+      if (state.energy < state.maxEnergy) {
+        state.energy = Math.min(state.maxEnergy, state.energy + 3);
+        changed = true;
+      }
+      const pps = getProfitPerHour() / 3600;
+      if (pps > 0) {
+        state.coins += pps;
+        changed = true;
+      }
+      if (changed) {
+        updateUI();
+        if (!document.getElementById('tab-mine').classList.contains('hidden')) {
+          renderMine();
+        }
+        saveState();
+      }
+    }, 1000);
+
+    updateUI();
+    renderMine();
+  </script>
+</body>
+</html>
